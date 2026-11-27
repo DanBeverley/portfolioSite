@@ -2,7 +2,7 @@
   {
     "id": 5,
     "title": "Neatie",
-    "description": "Neatie is a music discovery and listening app for web and Android. It combines a vinyl-style player with personalized mixes, artist and album discovery, cloud playlists, and synchronized lyrics. In the web player, listeners can also ask an AI assistant about a song and explore playable suggestions.\n\nBoth clients use a shared FastAPI backend for search, recommendations, and playback. A background worker prepares personalized Home feeds, while cached audio and upcoming-track preparation reduce playback delays. The project includes playback diagnostics and automated backend, Flutter, and web-build checks in GitHub Actions.",
+    "description": "Neatie is a music discovery and listening app for web and Android. It combines a vinyl-style player with personalized mixes, artist and album discovery, cloud playlists, and synced lyrics.\n\nThe Flutter clients share a FastAPI backend for search, recommendations, and playback. I built and iterated on the web client with AI coding agents, from early design and architecture decisions through device testing and production fixes.",
     "imageUrl": "/projects/neatie.png",
     "projectUrl": "https://neatie.duckdns.org",
     "repoUrl": "https://github.com/DanBeverley/personal-music-player",

@@ -4,6 +4,7 @@ import { Navigation } from "@/components/Navigation";
 import { motion } from "framer-motion";
 import { Loader2, ArrowLeft, Github, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NeatieCaseStudy } from "@/components/NeatieCaseStudy";
 import { Link } from "wouter";
 
 export default function ProjectDetail() {
@@ -29,6 +30,8 @@ export default function ProjectDetail() {
       </div>
     );
   }
+
+  const isNeatie = project.title === "Neatie";
 
   return (
     <div className="min-h-screen bg-background pb-32">
@@ -63,14 +66,26 @@ export default function ProjectDetail() {
           ))}
         </div>
 
-        <div className="aspect-video w-full overflow-hidden rounded-xl mb-12 bg-muted shadow-xl">
-          {/* Detailed project view image */}
-          <img
-            src={project.imageUrl}
-            alt={project.title}
-            className="w-full h-full object-cover"
-          />
-        </div>
+        {isNeatie ? (
+          <figure className="mb-10">
+            <a href="/projects/neatie.png" target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border shadow-xl">
+              <img
+                src="/projects/neatie.png"
+                alt="Neatie Home with a featured album, Quick Play, saved likes, and the playback controls"
+                width={1871}
+                height={939}
+                className="h-auto w-full"
+              />
+            </a>
+            <figcaption className="mt-3 text-sm text-muted-foreground">
+              Neatie Home with Quick Play, liked songs, and the persistent player.
+            </figcaption>
+          </figure>
+        ) : (
+          <div className="aspect-video w-full overflow-hidden rounded-xl mb-12 bg-muted shadow-xl">
+            <img src={project.imageUrl} alt={project.title} className="w-full h-full object-cover" />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
           <div className="md:col-span-2 space-y-6">
@@ -128,6 +143,8 @@ export default function ProjectDetail() {
             </div>
           </div>
         </div>
+
+        {isNeatie && <NeatieCaseStudy />}
       </motion.div>
     </div>
   );
