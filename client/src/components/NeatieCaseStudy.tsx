@@ -103,7 +103,10 @@ export function NeatieCaseStudy() {
       </section>
 
       <section aria-labelledby="neatie-cases" className="space-y-5">
-        <h2 id="neatie-cases" className="text-2xl font-bold">Three decisions from the project</h2>
+        <h2 id="neatie-cases" className="text-2xl font-bold">The workflow in practice</h2>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          These examples show how I reviewed agent output across interface design, recommendations, and production reliability.
+        </p>
         <div className="grid gap-4 md:grid-cols-3">
           <article className="rounded-xl border border-border bg-card p-5">
             <PanelTop className="mb-3 h-5 w-5" aria-hidden="true" />
