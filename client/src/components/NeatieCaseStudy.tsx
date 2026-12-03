@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowLeftRight, PanelTop, RotateCcw, Server, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowRight, RotateCcw } from "lucide-react";
 
 function DiagramNode({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,6 +25,107 @@ const workflow = [
   ["Implement and test", "The agent implements the change and runs focused checks."],
   ["Review the evidence", "I compare the result with the spec using device tests, screenshots, and logs."],
 ];
+
+const playbackFlow = [
+  {
+    title: "Prepare upcoming tracks",
+    exchanges: [
+      ["Player", "FastAPI", "POST /prepare_session"],
+      ["FastAPI", "R2", "Check for cached audio"],
+      ["FastAPI", "Player", "Return a prepared link when available"],
+    ],
+  },
+  {
+    title: "Prepared cache hit",
+    exchanges: [
+      ["Player", "R2", "GET audio byte range"],
+      ["R2", "Player", "Return audio bytes"],
+    ],
+  },
+  {
+    title: "Cache hit resolved at Play",
+    exchanges: [
+      ["Player", "FastAPI", "GET /playback/stream/{id}"],
+      ["FastAPI", "Player", "Redirect to R2"],
+      ["Player", "R2", "GET audio byte range"],
+      ["R2", "Player", "Return audio bytes"],
+    ],
+  },
+  {
+    title: "Uncached audio",
+    exchanges: [
+      ["Player", "FastAPI", "GET /playback/stream/{id}"],
+      ["FastAPI", "Audio provider", "Resolve audio using prepared player script"],
+      ["Audio provider", "FastAPI", "Return playable source"],
+      ["FastAPI", "Player", "Stream audio bytes"],
+    ],
+  },
+] as const;
+
+const homeFlow = [
+  {
+    title: "On the Home request",
+    exchanges: [
+      ["Flutter app", "FastAPI", "POST /recommend"],
+      ["FastAPI", "SQLite", "Read the active or ready Home edition"],
+      ["SQLite", "FastAPI", "Return prepared rows and mixes"],
+      ["FastAPI", "Flutter app", "Return the Home feed"],
+    ],
+  },
+  {
+    title: "In the background when the reserve runs low",
+    exchanges: [
+      ["FastAPI", "SQLite", "Schedule a deduplicated job"],
+      ["Worker", "SQLite", "Claim the job with a renewable lease"],
+      ["Worker", "Catalog providers", "Fetch missing candidates within limits"],
+      ["Catalog providers", "Worker", "Return tracks and metadata"],
+      ["Worker", "SQLite", "Save verified supply and the next ready edition"],
+    ],
+  },
+] as const;
+
+function RequestFlow({
+  caption,
+  phases,
+}: {
+  caption: string;
+  phases: readonly {
+    title: string;
+    exchanges: readonly (readonly [sender: string, receiver: string, message: string])[];
+  }[];
+}) {
+  return (
+    <figure aria-label={caption} className="overflow-hidden rounded-xl border border-border bg-card">
+      <figcaption className="border-b border-border px-4 py-3 font-display text-sm font-bold sm:px-5">
+        {caption}
+      </figcaption>
+      <div className="grid gap-px bg-border md:grid-cols-2">
+        {phases.map(({ title, exchanges }) => (
+          <div key={title} className="bg-card px-4 py-4 sm:px-5">
+            <h4 className="text-sm font-semibold">{title}</h4>
+            <ol className="mt-3 space-y-3">
+              {exchanges.map(([sender, receiver, message]) => (
+                <li key={message + sender} className="grid gap-x-2 gap-y-0.5">
+                  <span className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    {sender}
+                    <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="sr-only"> to </span>
+                    {receiver}
+                  </span>
+                  {message.startsWith("GET /") || message.startsWith("POST /") ? (
+                    <code className="break-words text-xs leading-relaxed text-muted-foreground">{message}</code>
+                  ) : (
+                    <span className="text-xs leading-relaxed text-muted-foreground">{message}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </figure>
+  );
+}
 
 export function NeatieCaseStudy() {
   return (
@@ -104,39 +205,47 @@ export function NeatieCaseStudy() {
 
       <section aria-labelledby="neatie-cases" className="space-y-5">
         <h2 id="neatie-cases" className="text-2xl font-bold">The workflow in practice</h2>
-        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          These examples show how I reviewed agent output across interface design, recommendations, and production reliability.
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <article className="rounded-xl border border-border bg-card p-5">
-            <PanelTop className="mb-3 h-5 w-5" aria-hidden="true" />
-            <h3 className="text-base font-bold">Listening Room and Vinyl</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              I compared the deployed player with the design draft and flagged Vinyl opening as a separate
-              overlay. I specified an integrated Now Playing view and checked how the queue and lyrics fit
-              into the mobile navigation.
-            </p>
-          </article>
-          <article className="rounded-xl border border-border bg-card p-5">
-            <Server className="mb-3 h-5 w-5" aria-hidden="true" />
-            <h3 className="text-base font-bold">Personalized Home</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              I specified that Your Rotation should reuse prepared mixes across visits and give smaller listening
-              interests a chance to earn a card. For Familiar, I challenged a metal-only comparison and asked for
-              a pop replay on the same profile. Previously played recommendations rose from 6 to 22 out of 24
-              in that test.
-            </p>
-          </article>
-          <article className="rounded-xl border border-border bg-card p-5">
-            <Volume2 className="mb-3 h-5 w-5" aria-hidden="true" />
-            <h3 className="text-base font-bold">Playback rollback</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Some songs failed to find playable audio after a latency patch. I reproduced the issue on
-              phones, supplied playback logs, and directed a rollback. Before the follow-up change,
-              I asked for evidence from both the primary audio request and its fallback.
-            </p>
-          </article>
-        </div>
+        <article className="space-y-4">
+          <h3 className="text-lg font-bold">Recovering cold playback</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            After a latency update, some uncached songs stopped playing. I reproduced the issue on Android and
+            iPhone and directed a browser rollback. The error persisted, so I compared device reports against
+            server logs and traced the failure to audio source resolution. I required the follow-up to verify both
+            the primary and fallback routes.
+          </p>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            All 32 attempts across eight recordings produced decodable audio in a paired AWS benchmark.
+            Preparing the provider's player script ahead of time reduced median server time to first audio
+            bytes on the primary route from <strong className="text-foreground">3.85 s to 1.08 s</strong>.
+            The benchmark explicitly triggered the fallback when testing that route.
+          </p>
+          <RequestFlow caption="Playback from preparation to audio" phases={playbackFlow} />
+        </article>
+
+        <article className="space-y-4 pt-4">
+          <h3 className="text-lg font-bold">Preparing Home and evaluating recommendations</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            I moved mix completion into background preparation so a listener could open a finished mix immediately.
+            In a browser replay, a <strong className="text-foreground">32-track mix</strong> opened with zero extra
+            recommendation requests.
+          </p>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            I challenged a metal-only Familiar queue evaluation and asked for a pop replay on the same listener
+            profile. With <cite>Baby</cite> as the starting track, previously played songs rose from 6 to 22 of 24.
+            The <cite>Love Options</cite> follow-up had mixed results. That replay measured familiarity, and the
+            listener's preference still needs its own evaluation. In a separate 24-query public Search pilot, the
+            expected result ranked first in 16 queries and in the top five in 23.
+          </p>
+          <RequestFlow caption="Home request and background preparation" phases={homeFlow} />
+        </article>
+
+        <article className="space-y-2 pt-4">
+          <h3 className="text-lg font-bold">Listening Room and Vinyl</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            I compared the deployed player with the draft and specified a Now Playing view with integrated Vinyl.
+            I checked how the queue and lyrics fit into mobile navigation.
+          </p>
+        </article>
         <figure className="pt-3">
           <a href="/projects/neatie-rotation.png" target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border">
             <img
@@ -152,6 +261,42 @@ export function NeatieCaseStudy() {
             Your Rotation alongside listening-based suggestions and public chart mixes.
           </figcaption>
         </figure>
+      </section>
+
+      <section aria-labelledby="neatie-production" className="space-y-4">
+        <h2 id="neatie-production" className="text-2xl font-bold">Running Neatie in production</h2>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          I operated Neatie on AWS EC2 behind Caddy with separate Docker containers for the API and recommendation
+          worker. GitHub Actions checks backend and Flutter changes, compiles the web client, and signs Android
+          releases from tags. I verified operator-run AWS releases with health checks and build hashes and kept
+          release checkpoints for rollback.
+        </p>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          In October, I reduced the recommendation database from <strong className="text-foreground">6.64 GB to
+          1.57 GB (76.4%)</strong> through lossless compaction. Integrity checks, reopening referenced snapshots,
+          and API and worker restarts passed. A later audit found renewed database growth and insufficient staging
+          space for backups. That made ongoing retention and recovery capacity the next work.
+        </p>
+      </section>
+
+      <section aria-labelledby="neatie-cost" className="space-y-4">
+        <h2 id="neatie-cost" className="text-2xl font-bold">Request efficiency and operating costs</h2>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          In a controlled check, one request prepared four cached playback links. Each link saved a redirect and
+          returned the same opening audio bytes. In the production preparation path I could count, each of 104
+          requests prepared at most one track. That gave me a concrete opportunity to measure how often batching
+          would help during real listening sessions.
+        </p>
+        <dl className="grid max-w-3xl gap-x-6 gap-y-3 border-y border-border py-4 text-sm sm:grid-cols-[max-content_1fr]">
+          <dt className="font-semibold">EC2 compute</dt>
+          <dd className="text-muted-foreground">$87.38/month at 730 hours using the October 2026 rate estimate, before credits.</dd>
+          <dt className="font-semibold">Internet transfer</dt>
+          <dd className="text-muted-foreground">About 0.54 GB/month projected from seven days of December gateway logs. Direct R2 audio bypasses the gateway.</dd>
+          <dt className="font-semibold">Disk and public IP</dt>
+          <dd className="text-muted-foreground">Current charges pending billing reconciliation.</dd>
+          <dt className="font-semibold">R2 and paid providers</dt>
+          <dd className="text-muted-foreground">Stored bytes, read and write operations, model usage, and chart collection usage pending measurement.</dd>
+        </dl>
       </section>
     </div>
   );
