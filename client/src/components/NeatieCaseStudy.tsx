@@ -220,6 +220,39 @@ export function NeatieCaseStudy() {
             The benchmark explicitly triggered the fallback when testing that route.
           </p>
           <RequestFlow caption="Playback from preparation to audio" phases={playbackFlow} />
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            A separate desktop Chromium check confirmed <strong className="text-foreground">20 of 20 starts</strong>
+            {' '}reached three seconds of playback. Median startup was 2.03 s for four confirmed cold starts,
+            {' '}1.15 s through the cached redirect, and 0.28 s with a prepared R2 link. Four complete cached
+            {' '}tracks played without stalling in a separate run.
+          </p>
+        </article>
+
+        <article className="space-y-2 pt-4">
+          <h3 className="text-lg font-bold">Rehearsing off-host recovery</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            I timed an off-host recovery of Neatie’s runtime. The November 17 AWS backup restored
+            {' '}<strong className="text-foreground">10.89 GB in 4m 07s</strong>, with 27m 48s across transfer,
+            {' '}verification, restore and read-only checks. Both SQLite databases passed and all 48 current
+            {' '}or prepared Home feed references resolved. The archive was 16 days old, which exposed how
+            {' '}much recent data a host failure could cost.
+          </p>
+        </article>
+
+        <article className="space-y-2 pt-4">
+          <h3 className="text-lg font-bold">Keeping Neatie responsive during backup and training</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Regular worker writes restarted the SQLite backup. When the database was locked, writing the
+            error back to SQLite could also stop the worker. I changed the backup to read one consistent
+            snapshot and made worker diagnostics fall back to the service log during contention.
+          </p>
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            In a controlled Linux test capped at <strong className="text-foreground">2 vCPUs and 2 GB</strong>,
+            {' '}all 3,400 saved-catalog Search requests succeeded at 7 ms p95 while training and backup ran.
+            All 15 scheduled first-feed jobs finished. Backup completed with zero copy restarts, and I
+            verified a <strong className="text-foreground">16m 42s restore</strong> of the 22.58 GB database
+            before restarting the API and worker and checking Search and audio.
+          </p>
         </article>
 
         <article className="space-y-4 pt-4">
@@ -264,23 +297,24 @@ export function NeatieCaseStudy() {
       </section>
 
       <section aria-labelledby="neatie-production" className="space-y-4">
-        <h2 id="neatie-production" className="text-2xl font-bold">Running Neatie in production</h2>
+        <h2 id="neatie-production" className="text-2xl font-bold">Deployment and operations</h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           I operated Neatie on AWS EC2 behind Caddy with separate Docker containers for the API and recommendation
           worker. GitHub Actions checks backend and Flutter changes, compiles the web client, and signs Android
           releases from tags. I verified operator-run AWS releases with health checks and build hashes and kept
-          release checkpoints for rollback.
+          release checkpoints for rollback. The public demo is offline while I evaluate a replacement host.
         </p>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           In October, I reduced the recommendation database from <strong className="text-foreground">6.64 GB to
           1.57 GB (76.4%)</strong> through lossless compaction. Integrity checks, reopening referenced snapshots,
           and API and worker restarts passed. A later audit found renewed database growth and insufficient staging
-          space for backups. That made ongoing retention and recovery capacity the next work.
+          space for backups. I used the later backup drill to measure how much staging space a replacement
+          host needs.
         </p>
       </section>
 
       <section aria-labelledby="neatie-cost" className="space-y-4">
-        <h2 id="neatie-cost" className="text-2xl font-bold">Request efficiency and operating costs</h2>
+        <h2 id="neatie-cost" className="text-2xl font-bold">Request efficiency and hosting budget</h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
           In a controlled check, one request prepared four cached playback links. Each link saved a redirect and
           returned the same opening audio bytes. In the production preparation path I could count, each of 104
@@ -288,15 +322,19 @@ export function NeatieCaseStudy() {
           would help during real listening sessions.
         </p>
         <dl className="grid max-w-3xl gap-x-6 gap-y-3 border-y border-border py-4 text-sm sm:grid-cols-[max-content_1fr]">
-          <dt className="font-semibold">EC2 compute</dt>
-          <dd className="text-muted-foreground">$87.38/month at 730 hours using the October 2026 rate estimate, before credits.</dd>
-          <dt className="font-semibold">Internet transfer</dt>
-          <dd className="text-muted-foreground">About 0.54 GB/month projected from seven days of December gateway logs. Direct R2 audio bypasses the gateway.</dd>
-          <dt className="font-semibold">Disk and public IP</dt>
-          <dd className="text-muted-foreground">Current charges pending billing reconciliation.</dd>
-          <dt className="font-semibold">R2 and paid providers</dt>
-          <dd className="text-muted-foreground">Stored bytes, read and write operations, model usage, and chart collection usage pending measurement.</dd>
+          <dt className="font-semibold">Illustrative VM budget</dt>
+          <dd className="text-muted-foreground">US$24/month for a 2-vCPU VM with 4 GiB RAM and an 80 GiB SSD.</dd>
+          <dt className="font-semibold">Off-host backup storage</dt>
+          <dd className="text-muted-foreground">About US$0.50/month for three 11 GB archives in R2 Standard.</dd>
+          <dt className="font-semibold">Disk sizing</dt>
+          <dd className="text-muted-foreground">The database and one backup run used 56.2 GB at peak, before the OS and release files.</dd>
         </dl>
+        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          The <strong className="text-foreground">US$24.50/month</strong> subtotal is a planning example
+          based on December 2026 list prices. Taxes, request fees, and other services are additional.
+          {' '}<a className="underline underline-offset-2" href="https://www.digitalocean.com/pricing/droplets">VM pricing</a>
+          {' · '}<a className="underline underline-offset-2" href="https://developers.cloudflare.com/r2/pricing/">R2 pricing</a>
+        </p>
       </section>
     </div>
   );

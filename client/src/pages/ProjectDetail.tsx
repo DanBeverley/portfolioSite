@@ -32,6 +32,10 @@ export default function ProjectDetail() {
   }
 
   const isNeatie = project.title === "Neatie";
+  const demoUrl =
+    isNeatie && project.projectUrl?.replace(/\/$/, "") === "https://neatie.duckdns.org"
+      ? null
+      : project.projectUrl;
 
   return (
     <div className="min-h-screen bg-background pb-32">
@@ -99,9 +103,9 @@ export default function ProjectDetail() {
             <div className="p-6 bg-card border border-border rounded-xl shadow-sm">
               <h3 className="font-bold mb-4">Project Links</h3>
               <div className="space-y-3">
-                {project.projectUrl && (
+                {demoUrl && (
                   <a
-                    href={project.projectUrl}
+                    href={demoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between w-full p-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -123,7 +127,7 @@ export default function ProjectDetail() {
                   </a>
                 )}
 
-                {!project.projectUrl && !project.repoUrl && (
+                {!demoUrl && !project.repoUrl && (
                   <p className="text-sm text-muted-foreground italic">No public links available.</p>
                 )}
               </div>
